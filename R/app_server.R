@@ -4,6 +4,7 @@
 #'     DO NOT REMOVE.
 #' @import shiny
 #' @importFrom bslib toggle_dark_mode
+#' @importFrom shinyjs addCssClass removeCssClass
 #' @importFrom tibble tibble
 #' @importFrom shinyjs enable disable hide show
 #' @importFrom htmltools HTML
@@ -11,6 +12,9 @@
 #' @importFrom tools file_ext
 #' @importFrom mirai daemons everywhere
 #' @importFrom utils packageDescription packageVersion
+#' @importFrom DBI dbConnect dbDisconnect dbIsValid
+#' @importFrom RPostgres Postgres
+#' @importFrom bslib update_task_button
 #' @import eDataDRF
 #' @noRd
 
@@ -571,6 +575,83 @@ app_server <- function(input, output, session) {
     moduleState = moduleState
   )
 
+  ## RADB connection handle (NULL until a connection succeeds)
+  radb_con <- NULL
+
+  ## Observer: Re-attempt radb connection when button pressed
+  observe({
+    update_task_button(
+      "radb_connection_button",
+      state = "connecting"
+    )
+
+    removeCssClass("radb_connection_button", "btn-info")
+    removeCssClass("radb_connection_button", "btn-success")
+    removeCssClass("radb_connection_button", "btn-danger")
+    addCssClass("radb_connection_button", "btn-warning")
+
+    ## Attempt a connection to RADB (using environmental variables)
+    tryCatch(
+      {
+        radb_con <<- dbConnect(
+          Postgres(),
+          dbname = Sys.getenv("PGDATABASE"),
+          host = Sys.getenv("PGHOST"),
+          port = Sys.getenv("PGPORT"),
+          user = Sys.getenv("PGUSER"),
+          password = Sys.getenv("PGPASSWORD")
+        )
+      },
+      error = function(e) {
+        showNotification(
+          glue(
+            "Error connecting to RADB:\n{e$message}"
+          ),
+          type = "error",
+          duration = NULL
+        )
+      },
+      warning = function(w) {
+        showNotification(
+          glue(
+            "Database connection warning:\n{w$message}"
+          ),
+          type = "warning",
+          duration = 10
+        )
+      }
+    )
+    # belt and braces, check connection to radb is working
+    if (!is.null(radb_con) && dbIsValid(radb_con)) {
+      showNotification(
+        glue(
+          "Successfully connected to RADB:\n{format(radb_con)}"
+        ),
+        type = "message",
+        duration = 5
+      )
+      update_task_button(
+        "radb_connection_button",
+        state = "connected"
+      )
+      removeCssClass("radb_connection_button", "btn-warning")
+      addCssClass("radb_connection_button", "btn-success")
+    } else {
+      update_task_button(
+        "radb_connection_button",
+        state = "disconnected"
+      )
+      addCssClass("radb_connection_button", "btn-danger")
+      # TODO: make sure classes all removed
+    }
+  }) |>
+    bindEvent(
+      input$radb_connection_button,
+      ignoreInit = FALSE,
+      ignoreNULL = FALSE,
+      label = "radb_connection_button_observer"
+    )
+
   # FIXME: Shiny browser button
   # via https://rtask.thinkr.fr/a-little-trick-for-debugging-shiny/
   observeEvent(input$browser, {
@@ -579,31 +660,42 @@ app_server <- function(input, output, session) {
 
   ## # observe: set username automatically based on email from auth
   observe({
-    tryCatch(
-      {
-        email <- session$request$HTTP_X_AUTH_REQUEST_EMAIL
+    # only check if we're not on a local version
+    if (Sys.getenv("EDATA_BUILD") != "Local") {
+      tryCatch(
+        {
+          email <- session$request$HTTP_X_AUTH_REQUEST_EMAIL
 
-        if (!is.null(email) && !is.na(email) && nchar(email) > 0) {
-          session$userData$reactiveValues$ENTERED_BY <- email
-          session$userData$reactiveValues$metaData$session$user <- email
+          if (!is.null(email) && !is.na(email) && nchar(email) > 0) {
+            session$userData$reactiveValues$ENTERED_BY <- email
+            session$userData$reactiveValues$metaData$session$user <- email
+            showNotification(
+              glue("Set username to {email}."),
+              type = "message"
+            )
+          } else {
+            showNotification(
+              glue("Email not detected from session. Please set manually."),
+              type = "message"
+            )
+          }
+        },
+        error = function(e) {
           showNotification(
-            glue("Set username to {email}."),
-            type = "message"
-          )
-        } else {
-          showNotification(
-            glue("Email not detected from session. Please set manually."),
-            type = "message"
+            "Could not retrieve email from session headers. Please set manually.",
+            type = "warning"
           )
         }
-      },
-      error = function(e) {
-        showNotification(
-          "Could not retrieve email from session headers. Please set manually.",
-          type = "warning"
-        )
-      }
-    )
+      )
+    }
   }) |>
     bindEvent(session$request$HTTP_X_AUTH_REQUEST_EMAIL, ignoreNULL = FALSE)
+
+  session$onSessionEnded(function() {
+    cat(glue("Ended {session$token}
+"))
+    if (!is.null(radb_con) && dbIsValid(radb_con)) {
+      dbDisconnect(radb_con)
+    }
+  })
 }

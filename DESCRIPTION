@@ -13,9 +13,11 @@ Imports:
     bsicons,
     bslib,
     config,
+    DBI,
     dplyr,
     eDataDRF (>= 0.0.0.9005),
     ellmer,
+    fontawesome,
     ggplot2,
     glue,
     golem,
@@ -35,6 +37,7 @@ Imports:
     readr,
     rhandsontable,
     rlang,
+    RPostgres,
     S7,
     shiny (>= 1.11.1),
     shinyjs,
@@ -69,4 +72,4 @@ Remotes:
 Config/Needs/website: quarto
 VignetteBuilder: knitr, quarto
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.0

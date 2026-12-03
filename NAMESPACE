@@ -71,256 +71,321 @@ import(ISOcodes)
 import(eDataDRF)
 import(shiny)
 import(zen4R)
+importFrom(DBI,
+  dbConnect,
+  dbDisconnect,
+  dbIsValid
+)
+importFrom(RPostgres,Postgres)
 importFrom(S7,S7_inherits)
 importFrom(bib2df,bib2df)
 importFrom(bsicons,bs_icon)
-importFrom(bslib,accordion)
-importFrom(bslib,accordion_panel)
-importFrom(bslib,accordion_panel_open)
-importFrom(bslib,bind_task_button)
-importFrom(bslib,bs_theme)
-importFrom(bslib,card)
-importFrom(bslib,card_body)
-importFrom(bslib,card_header)
-importFrom(bslib,css)
-importFrom(bslib,input_dark_mode)
-importFrom(bslib,input_switch)
-importFrom(bslib,input_task_button)
-importFrom(bslib,layout_column_wrap)
-importFrom(bslib,layout_columns)
-importFrom(bslib,nav_item)
-importFrom(bslib,nav_menu)
-importFrom(bslib,nav_panel)
-importFrom(bslib,nav_spacer)
-importFrom(bslib,navbar_options)
-importFrom(bslib,navset_card_tab)
-importFrom(bslib,page_navbar)
-importFrom(bslib,sidebar)
-importFrom(bslib,toggle_dark_mode)
-importFrom(bslib,tooltip)
-importFrom(bslib,update_task_button)
-importFrom(dplyr,across)
-importFrom(dplyr,add_row)
-importFrom(dplyr,arrange)
-importFrom(dplyr,bind_rows)
-importFrom(dplyr,case_when)
-importFrom(dplyr,count)
-importFrom(dplyr,cross_join)
-importFrom(dplyr,desc)
-importFrom(dplyr,distinct)
-importFrom(dplyr,filter)
-importFrom(dplyr,group_by)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,n)
-importFrom(dplyr,pull)
-importFrom(dplyr,reframe)
-importFrom(dplyr,relocate)
-importFrom(dplyr,rename)
-importFrom(dplyr,rename_with)
-importFrom(dplyr,row_number)
-importFrom(dplyr,select)
-importFrom(dplyr,slice)
-importFrom(dplyr,summarise)
-importFrom(dplyr,ungroup)
-importFrom(dplyr,where)
-importFrom(eDataDRF,generate_reference_id)
-importFrom(eDataDRF,initialise_sites_tibble)
-importFrom(ellmer,TypeArray)
-importFrom(ellmer,TypeBasic)
-importFrom(ellmer,TypeEnum)
-importFrom(ellmer,TypeObject)
-importFrom(ellmer,chat_anthropic)
-importFrom(ellmer,content_pdf_file)
-importFrom(ellmer,google_upload)
-importFrom(ellmer,params)
-importFrom(ellmer,type_array)
-importFrom(ellmer,type_integer)
-importFrom(ellmer,type_number)
-importFrom(ellmer,type_object)
-importFrom(ellmer,type_string)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,geom_bar)
-importFrom(ggplot2,geom_boxplot)
-importFrom(ggplot2,geom_point)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,labs)
-importFrom(ggplot2,theme_minimal)
+importFrom(bslib,
+  accordion,
+  accordion_panel,
+  accordion_panel_open,
+  bind_task_button,
+  bs_theme,
+  card,
+  card_body,
+  card_header,
+  css,
+  input_dark_mode,
+  input_switch,
+  input_task_button,
+  layout_column_wrap,
+  layout_columns,
+  nav_item,
+  nav_menu,
+  nav_panel,
+  nav_spacer,
+  navbar_options,
+  navset_card_tab,
+  page_navbar,
+  sidebar,
+  toggle_dark_mode,
+  tooltip,
+  update_task_button
+)
+importFrom(dplyr,
+  across,
+  add_row,
+  arrange,
+  bind_rows,
+  case_when,
+  count,
+  cross_join,
+  desc,
+  distinct,
+  filter,
+  group_by,
+  left_join,
+  mutate,
+  n,
+  pull,
+  reframe,
+  relocate,
+  rename,
+  rename_with,
+  row_number,
+  select,
+  slice,
+  summarise,
+  ungroup,
+  where
+)
+importFrom(eDataDRF,
+  generate_reference_id,
+  initialise_sites_tibble
+)
+importFrom(ellmer,
+  TypeArray,
+  TypeBasic,
+  TypeEnum,
+  TypeObject,
+  chat_anthropic,
+  content_pdf_file,
+  google_upload,
+  params,
+  type_array,
+  type_integer,
+  type_number,
+  type_object,
+  type_string
+)
+importFrom(fontawesome,fa_i)
+importFrom(ggplot2,
+  aes,
+  geom_bar,
+  geom_boxplot,
+  geom_point,
+  ggplot,
+  labs,
+  theme_minimal
+)
 importFrom(glue,glue)
-importFrom(golem,activate_js)
-importFrom(golem,add_resource_path)
-importFrom(golem,bundle_resources)
-importFrom(golem,favicon)
-importFrom(golem,get_golem_version)
-importFrom(golem,get_golem_wd)
-importFrom(golem,print_dev)
-importFrom(golem,with_golem_options)
-importFrom(htmltools,HTML)
-importFrom(htmltools,includeMarkdown)
-importFrom(htmltools,tags)
-importFrom(httr,GET)
-importFrom(httr,content)
-importFrom(httr,http_error)
-importFrom(jsonlite,fromJSON)
-importFrom(jsonlite,toJSON)
-importFrom(leaflet,addCircleMarkers)
-importFrom(leaflet,addGraticule)
-importFrom(leaflet,addMarkers)
-importFrom(leaflet,addTiles)
-importFrom(leaflet,clearGroup)
-importFrom(leaflet,clearMarkers)
-importFrom(leaflet,labelOptions)
-importFrom(leaflet,leaflet)
-importFrom(leaflet,leafletOutput)
-importFrom(leaflet,leafletProxy)
-importFrom(leaflet,mapOptions)
-importFrom(leaflet,renderLeaflet)
-importFrom(leaflet,setView)
-importFrom(logger,layout_json)
-importFrom(logger,log_appender)
-importFrom(logger,log_layout)
-importFrom(logger,log_messages)
-importFrom(logger,log_threshold)
-importFrom(logger,log_warnings)
+importFrom(golem,
+  activate_js,
+  add_resource_path,
+  bundle_resources,
+  favicon,
+  get_golem_version,
+  get_golem_wd,
+  print_dev,
+  with_golem_options
+)
+importFrom(htmltools,
+  HTML,
+  includeMarkdown,
+  tags
+)
+importFrom(httr,
+  GET,
+  content,
+  http_error
+)
+importFrom(jsonlite,
+  fromJSON,
+  toJSON
+)
+importFrom(leaflet,
+  addCircleMarkers,
+  addGraticule,
+  addMarkers,
+  addTiles,
+  clearGroup,
+  clearMarkers,
+  labelOptions,
+  leaflet,
+  leafletOutput,
+  leafletProxy,
+  mapOptions,
+  renderLeaflet,
+  setView
+)
+importFrom(logger,
+  layout_json,
+  log_appender,
+  log_layout,
+  log_messages,
+  log_threshold,
+  log_warnings
+)
 importFrom(markdown,markdownToHTML)
-importFrom(mirai,daemons)
-importFrom(mirai,everywhere)
-importFrom(mirai,mirai)
-importFrom(mirai,stop_mirai)
-importFrom(openxlsx2,wb_add_data)
-importFrom(openxlsx2,wb_add_worksheet)
-importFrom(openxlsx2,wb_save)
-importFrom(openxlsx2,wb_workbook)
+importFrom(mirai,
+  daemons,
+  everywhere,
+  mirai,
+  stop_mirai
+)
+importFrom(openxlsx2,
+  wb_add_data,
+  wb_add_worksheet,
+  wb_save,
+  wb_workbook
+)
 importFrom(pdftools,pdf_info)
-importFrom(plotly,add_bars)
-importFrom(plotly,add_markers)
-importFrom(plotly,add_text)
-importFrom(plotly,config)
-importFrom(plotly,ggplotly)
-importFrom(plotly,layout)
-importFrom(plotly,plot_ly)
-importFrom(plotly,plotlyOutput)
-importFrom(plotly,renderPlotly)
-importFrom(purrr,imap)
-importFrom(purrr,is_empty)
-importFrom(purrr,map)
-importFrom(purrr,map_chr)
-importFrom(purrr,map_dbl)
-importFrom(purrr,map_dfr)
-importFrom(purrr,map_lgl)
-importFrom(purrr,negate)
-importFrom(purrr,walk2)
+importFrom(plotly,
+  add_bars,
+  add_markers,
+  add_text,
+  config,
+  ggplotly,
+  layout,
+  plot_ly,
+  plotlyOutput,
+  renderPlotly
+)
+importFrom(purrr,
+  imap,
+  is_empty,
+  map,
+  map_chr,
+  map_dbl,
+  map_dfr,
+  map_lgl,
+  negate,
+  walk2
+)
 importFrom(rcrossref,cr_works)
-importFrom(readr,read_csv)
-importFrom(readr,read_file)
-importFrom(readr,write_excel_csv)
-importFrom(rhandsontable,hot_cell)
-importFrom(rhandsontable,hot_col)
-importFrom(rhandsontable,hot_cols)
-importFrom(rhandsontable,hot_context_menu)
-importFrom(rhandsontable,hot_table)
-importFrom(rhandsontable,hot_to_r)
-importFrom(rhandsontable,hot_validate_character)
-importFrom(rhandsontable,hot_validate_numeric)
-importFrom(rhandsontable,rHandsontableOutput)
-importFrom(rhandsontable,renderRHandsontable)
-importFrom(rhandsontable,rhandsontable)
+importFrom(readr,
+  read_csv,
+  read_file,
+  write_excel_csv
+)
+importFrom(rhandsontable,
+  hot_cell,
+  hot_col,
+  hot_cols,
+  hot_context_menu,
+  hot_table,
+  hot_to_r,
+  hot_validate_character,
+  hot_validate_numeric,
+  rHandsontableOutput,
+  renderRHandsontable,
+  rhandsontable
+)
 importFrom(rlang,`%||%`)
-importFrom(shiny,ExtendedTask)
-importFrom(shiny,HTML)
-importFrom(shiny,NS)
-importFrom(shiny,actionButton)
-importFrom(shiny,bindEvent)
-importFrom(shiny,checkboxInput)
-importFrom(shiny,dateInput)
-importFrom(shiny,div)
-importFrom(shiny,downloadButton)
-importFrom(shiny,downloadHandler)
-importFrom(shiny,em)
-importFrom(shiny,fileInput)
-importFrom(shiny,h4)
-importFrom(shiny,h5)
-importFrom(shiny,hr)
-importFrom(shiny,icon)
-importFrom(shiny,isTruthy)
-importFrom(shiny,isolate)
-importFrom(shiny,markdown)
-importFrom(shiny,modalButton)
-importFrom(shiny,modalDialog)
-importFrom(shiny,moduleServer)
-importFrom(shiny,numericInput)
-importFrom(shiny,observe)
-importFrom(shiny,p)
-importFrom(shiny,reactive)
-importFrom(shiny,reactiveValues)
-importFrom(shiny,renderText)
-importFrom(shiny,renderUI)
-importFrom(shiny,req)
-importFrom(shiny,selectInput)
-importFrom(shiny,selectizeInput)
-importFrom(shiny,shinyApp)
-importFrom(shiny,showModal)
-importFrom(shiny,showNotification)
-importFrom(shiny,strong)
-importFrom(shiny,tagAppendAttributes)
-importFrom(shiny,tagList)
-importFrom(shiny,tags)
-importFrom(shiny,textAreaInput)
-importFrom(shiny,textInput)
-importFrom(shiny,textOutput)
-importFrom(shiny,updateCheckboxInput)
-importFrom(shiny,updateDateInput)
-importFrom(shiny,updateNavbarPage)
-importFrom(shiny,updateNumericInput)
-importFrom(shiny,updateSelectInput)
-importFrom(shiny,updateSelectizeInput)
-importFrom(shiny,updateTextAreaInput)
-importFrom(shiny,updateTextInput)
-importFrom(shinyWidgets,airDatepickerInput)
-importFrom(shinyWidgets,materialSwitch)
-importFrom(shinyWidgets,pickerInput)
-importFrom(shinyWidgets,pickerOptions)
-importFrom(shinyWidgets,updateAirDateInput)
-importFrom(shinyWidgets,updatePickerInput)
-importFrom(shinyjs,disable)
-importFrom(shinyjs,disabled)
-importFrom(shinyjs,enable)
-importFrom(shinyjs,hidden)
-importFrom(shinyjs,hide)
-importFrom(shinyjs,html)
-importFrom(shinyjs,runjs)
-importFrom(shinyjs,show)
-importFrom(shinyjs,useShinyjs)
-importFrom(shinyvalidate,InputValidator)
-importFrom(shinyvalidate,sv_required)
-importFrom(stats,na.omit)
-importFrom(stats,runif)
-importFrom(stats,setNames)
+importFrom(shiny,
+  ExtendedTask,
+  HTML,
+  NS,
+  actionButton,
+  bindEvent,
+  checkboxInput,
+  dateInput,
+  div,
+  downloadButton,
+  downloadHandler,
+  em,
+  fileInput,
+  h4,
+  h5,
+  hr,
+  icon,
+  isTruthy,
+  isolate,
+  markdown,
+  modalButton,
+  modalDialog,
+  moduleServer,
+  numericInput,
+  observe,
+  p,
+  reactive,
+  reactiveValues,
+  renderText,
+  renderUI,
+  req,
+  selectInput,
+  selectizeInput,
+  shinyApp,
+  showModal,
+  showNotification,
+  strong,
+  tagAppendAttributes,
+  tagList,
+  tags,
+  textAreaInput,
+  textInput,
+  textOutput,
+  updateCheckboxInput,
+  updateDateInput,
+  updateNavbarPage,
+  updateNumericInput,
+  updateSelectInput,
+  updateSelectizeInput,
+  updateTextAreaInput,
+  updateTextInput
+)
+importFrom(shinyWidgets,
+  airDatepickerInput,
+  materialSwitch,
+  pickerInput,
+  pickerOptions,
+  updateAirDateInput,
+  updatePickerInput
+)
+importFrom(shinyjs,
+  addCssClass,
+  disable,
+  disabled,
+  enable,
+  hidden,
+  hide,
+  html,
+  removeCssClass,
+  runjs,
+  show,
+  useShinyjs
+)
+importFrom(shinyvalidate,
+  InputValidator,
+  sv_required
+)
+importFrom(stats,
+  na.omit,
+  runif,
+  setNames
+)
 importFrom(stringi,stri_trans_general)
-importFrom(stringr,str_detect)
-importFrom(stringr,str_extract)
-importFrom(stringr,str_replace)
-importFrom(stringr,str_split)
-importFrom(stringr,str_trim)
-importFrom(tibble,add_row)
-importFrom(tibble,as_tibble)
-importFrom(tibble,deframe)
-importFrom(tibble,tibble)
-importFrom(tibble,tribble)
+importFrom(stringr,
+  str_detect,
+  str_extract,
+  str_replace,
+  str_split,
+  str_trim
+)
+importFrom(tibble,
+  add_row,
+  as_tibble,
+  deframe,
+  tibble,
+  tribble
+)
 importFrom(tidyr,expand_grid)
-importFrom(tools,file_ext)
-importFrom(tools,toTitleCase)
-importFrom(utils,capture.output)
-importFrom(utils,head)
-importFrom(utils,packageDescription)
-importFrom(utils,packageVersion)
-importFrom(utils,read.csv)
-importFrom(utils,str)
-importFrom(utils,unzip)
-importFrom(xml2,read_xml)
-importFrom(xml2,xml_find_first)
-importFrom(xml2,xml_text)
-importFrom(yaml,as.yaml)
-importFrom(yaml,read_yaml)
-importFrom(yaml,write_yaml)
+importFrom(tools,
+  file_ext,
+  toTitleCase
+)
+importFrom(utils,
+  capture.output,
+  head,
+  packageDescription,
+  packageVersion,
+  read.csv,
+  str,
+  unzip
+)
+importFrom(xml2,
+  read_xml,
+  xml_find_first,
+  xml_text
+)
+importFrom(yaml,
+  as.yaml,
+  read_yaml,
+  write_yaml
+)
 importFrom(zip,zip)

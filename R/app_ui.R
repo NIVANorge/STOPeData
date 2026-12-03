@@ -3,8 +3,9 @@
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
-#' @importFrom bslib page_navbar nav_panel nav_spacer nav_menu nav_item bs_theme navset_card_tab sidebar navbar_options input_dark_mode
+#' @importFrom bslib page_navbar nav_panel nav_spacer nav_menu nav_item bs_theme navset_card_tab sidebar navbar_options input_dark_mode input_task_button tooltip
 #' @importFrom bsicons bs_icon
+#' @importFrom fontawesome fa_i
 #' @importFrom htmltools HTML
 #' @importFrom utils packageVersion
 #' @import eDataDRF
@@ -189,6 +190,38 @@ app_ui <- function(request) {
         icon = bs_icon("database-add")
       ),
       nav_spacer(),
+      nav_item(
+        tooltip(
+          input_task_button(
+            label = "",
+            id = "radb_connection_button",
+            icon = bs_icon("database-slash"),
+            label_busy = "",
+            type = "info",
+            style = "height: 30px; width: 30px; border-radius: 20px; padding: 0px;",
+            # switch to a different state based on observer
+            div(
+              slot = "connected",
+              fa_i(
+                "database"
+              )
+            ),
+            div(
+              slot = "disconnected",
+              bs_icon("database-slash")
+            ),
+            div(
+              slot = "connecting",
+              fa_i(
+                "database",
+                class = "fa-spin",
+                "aria-hidden" = "true"
+              )
+            )
+          ),
+          "RADB connection state. Click to reconnect."
+        )
+      ),
       nav_panel(
         title = "",
         value = "info",
@@ -198,11 +231,14 @@ app_ui <- function(request) {
           "Help and Docs"
         )
       ),
-      nav_item(tooltip(input_dark_mode(id = "darkmode"), "Dark/Light Mode")),
+      nav_item(tooltip(
+        input_dark_mode(id = "darkmode"),
+        "Dark/Light Mode",
+      )),
       nav_item(
         tooltip(
           tags$a(
-            bsicons::bs_icon("github"),
+            bs_icon("github"),
             href = "https://github.com/NIVANorge/STOPeData",
             target = "_blank",
             class = "nav-link"
