@@ -192,6 +192,7 @@ app_ui <- function(request) {
       nav_spacer(),
       nav_item(
         tooltip(
+          id = "radb_connection_button_tooltip",
           input_task_button(
             label = "",
             id = "radb_connection_button",
@@ -202,9 +203,7 @@ app_ui <- function(request) {
             # switch to a different state based on observer
             div(
               slot = "connected",
-              fa_i(
-                "database"
-              )
+              bs_icon("database-check")
             ),
             div(
               slot = "disconnected",
@@ -219,7 +218,7 @@ app_ui <- function(request) {
               )
             )
           ),
-          "RADB connection state. Click to reconnect."
+          "Attempting connection to RADB."
         )
       ),
       nav_panel(

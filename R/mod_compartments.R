@@ -9,6 +9,7 @@
 #' @importFrom bsicons bs_icon
 #' @importFrom rhandsontable rHandsontableOutput
 #' @importFrom shinyjs useShinyjs
+#' @importFrom shinyWidgets pickerInput
 #' @import eDataDRF
 mod_compartments_ui <- function(id) {
   ns <- NS(id)
@@ -32,29 +33,28 @@ mod_compartments_ui <- function(id) {
           fillable = FALSE,
           style = "margin-bottom: -20px;",
 
-          selectInput(
+          pickerInput(
             inputId = ns("environ_compartment_select"),
             label = tooltip(
               list("Environmental Compartment", bs_icon("info-circle-fill")),
               "Which sphere does the sample come from?"
             ),
-            choices = environ_compartments_vocabulary(),
+            # Choices are populated server-side (vocab may come from RADB)
+            choices = NULL,
             width = "100%",
             selected = "Aquatic"
           ),
 
-          selectInput(
+          pickerInput(
             inputId = ns("environ_compartment_sub_select"),
             label = tooltip(
               list(
                 "Environmental Sub-Compartment",
                 bs_icon("info-circle-fill")
               ),
-              "Specific subset within the environmental compartment. 
-              For biota, only species that reproduce in a compartment
-              should be included (e.g. dolphins are aquatic, seals are terrestrial)"
+              "Specific subset within the environmental compartment."
             ),
-            choices = environ_compartments_sub_vocabulary()$Aquatic,
+            choices = NULL,
             width = "100%"
           ),
 
@@ -121,7 +121,8 @@ mod_compartments_ui <- function(id) {
 #' @importFrom shinyjs enable disable
 #' @importFrom purrr is_empty
 #' @importFrom glue glue
-#' @importFrom dplyr add_row
+#' @importFrom dplyr add_row filter pull
+#' @importFrom shinyWidgets updatePickerInput
 #' @import eDataDRF
 mod_compartments_server <- function(id) {
   moduleServer(id, function(input, output, session) {
@@ -133,6 +134,15 @@ mod_compartments_server <- function(id) {
     moduleState <- reactiveValues(
       validation_message = ""
     )
+
+    ## Reactives: vocabulary tibbles (RADB if connected, else local) ----
+    # upstream: session$userData$reactiveValues$is_radb_connected
+    compartment_vocab <- reactive({
+      environ_compartments_vocabulary_dynamic(session = session)
+    })
+    sub_compartment_vocab <- reactive({
+      environ_compartments_sub_vocabulary_dynamic(session = session)
+    })
 
     ## InputValidator for table-level validation ----
     iv <- InputValidator$new()
@@ -187,15 +197,17 @@ mod_compartments_server <- function(id) {
             "ENVIRON_COMPARTMENT_SUB"
           ]]
 
-          if (compartment %in% names(environ_compartments_sub_vocabulary())) {
-            valid_subs <- environ_compartments_sub_vocabulary()[[compartment]]
-            if (!sub_compartment %in% valid_subs) {
-              message <- glue(
-                "Row {i} has invalid sub-compartment {sub_compartment} for compartment {compartment}"
-              )
-              moduleState$validation_message <<- message
-              return(message)
-            }
+          valid_subs <- sub_compartment_vocab() |>
+            filter(environmental_compartment == compartment) |>
+            pull(environmental_compartment_sub)
+
+          # Compartments with no sub-compartments (e.g. "Other") are not checked
+          if (length(valid_subs) > 0 && !sub_compartment %in% valid_subs) {
+            message <- glue(
+              "Row {i} has invalid sub-compartment {sub_compartment} for compartment {compartment}"
+            )
+            moduleState$validation_message <<- message
+            return(message)
           }
         }
       }
@@ -204,30 +216,40 @@ mod_compartments_server <- function(id) {
 
     # 2. Observers and Reactives ----
 
+    ## observe: Populate compartment dropdown from vocabulary ----
+    # upstream: compartment_vocab() (changes when RADB connection changes)
+    # downstream: input$environ_compartment_select choices
+    observe({
+      vocab <- compartment_vocab()
+      current <- isolate(input$environ_compartment_select)
+      updatePickerInput(
+        session,
+        "environ_compartment_select",
+        choices = vocab |> pull(environmental_compartment),
+        choicesOpt = list(subtext = vocab |> pull(definition)),
+        selected = if (isTruthy(current)) current else "Aquatic"
+      )
+    })
+
     ## observe: Update sub-compartment dropdown when compartment changes ----
-    # upstream: input$environ_compartment_select
+    # upstream: input$environ_compartment_select, sub_compartment_vocab()
     # downstream: input$environ_compartment_sub_select choices
     observe({
       compartment <- input$environ_compartment_select
       if (isTruthy(compartment) && compartment != "") {
-        available_subs <- environ_compartments_sub_vocabulary()[[compartment]]
-        if (!is.null(available_subs)) {
-          choices <- c("Select sub-compartment..." = "", available_subs)
-          updateSelectInput(
-            session,
-            "environ_compartment_sub_select",
-            choices = choices
-          )
-        } else {
-          updateSelectInput(
-            session,
-            "environ_compartment_sub_select",
-            choices = c("No sub-compartments available" = "")
-          )
-        }
+        subs <- sub_compartment_vocab() |>
+          filter(environmental_compartment == compartment)
+        updatePickerInput(
+          session,
+          "environ_compartment_sub_select",
+          choices = subs |> pull(environmental_compartment_sub),
+          choicesOpt = list(subtext = subs |> pull(definition)),
+          selected = {
+            subs |> pull(environmental_compartment_sub)
+          }[1]
+        )
       }
-    }) |>
-      bindEvent(input$environ_compartment_select)
+    })
 
     ## observe: Add combination from form ----
     # upstream: user clicks input$add_combination

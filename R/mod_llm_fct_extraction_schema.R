@@ -4,19 +4,15 @@
 
 #' Flatten the sub-compartment vocabulary into a compact hierarchical string
 #'
-#' [eDataDRF::environ_compartments_sub_vocabulary()] is a named list where each
-#' top-level compartment (Aquatic / Atmospheric / Terrestrial / Biota) maps to a
-#' character vector of sub-compartments, and the standalone entries
-#' ("Not relevant", "Not reported", "Other") map to `NULL`. Rendered for a prompt
-#' as `"Aquatic {Freshwater | Marine/Salt Water | ...}; Atmospheric {...}; ...;
-#' Not relevant; Not reported; Other"` so the two-level structure survives without
-#' dumping nested named vectors.
+#' [eDataDRF::environ_compartments_sub_vocabulary()] is a tibble of sub-compartment data and metadata
 #'
+#' @importFrom dplyr pull
 #' @param vocab The vocabulary list. Defaults to the eDataDRF accessor.
 #' @return A single character string.
 #' @noRd
 format_compartments_sub_vocab <- function(
-  vocab = environ_compartments_sub_vocabulary()
+  vocab = environ_compartments_sub_vocabulary() |>
+    pull(environmental_compartment_sub)
 ) {
   parts <- vapply(
     names(vocab),

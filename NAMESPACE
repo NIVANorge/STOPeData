@@ -74,6 +74,7 @@ import(zen4R)
 importFrom(DBI,
   dbConnect,
   dbDisconnect,
+  dbGetQuery,
   dbIsValid
 )
 importFrom(RPostgres,Postgres)
@@ -105,7 +106,8 @@ importFrom(bslib,
   sidebar,
   toggle_dark_mode,
   tooltip,
-  update_task_button
+  update_task_button,
+  update_tooltip
 )
 importFrom(dplyr,
   across,

@@ -3,7 +3,7 @@
 #' @param input,output,session Internal parameters for {shiny}.
 #'     DO NOT REMOVE.
 #' @import shiny
-#' @importFrom bslib toggle_dark_mode
+#' @importFrom bslib toggle_dark_mode update_tooltip
 #' @importFrom shinyjs addCssClass removeCssClass
 #' @importFrom tibble tibble
 #' @importFrom shinyjs enable disable hide show
@@ -28,6 +28,9 @@ mirai::everywhere(library(shiny))
 mirai::everywhere(library(glue))
 # Reset when the app is stopped
 onStop(function() mirai::daemons(0))
+# Ensure environmental variables from local .Renviron are loaded (needed for DB connection)
+# (shouldn't be an issue on remote servers)
+readRenviron(".Renviron")
 
 # -----------------------
 # ---- userData ----
@@ -36,6 +39,7 @@ onStop(function() mirai::daemons(0))
 # making this
 initialise_userData <- function() {
   list(
+    is_radb_connected = FALSE,
     ENTERED_BY = character(0),
 
     # Standard validated data ----
@@ -135,6 +139,8 @@ app_server <- function(input, output, session) {
       initialise_userData()
     )
   }
+
+  # TODO: Defo remove this
 
   ## ReactiveValues: moduleState ----
   # upstream: session start
@@ -579,6 +585,7 @@ app_server <- function(input, output, session) {
   radb_con <- NULL
 
   ## Observer: Re-attempt radb connection when button pressed
+  # TODO: What happens if connection is lost mid-session? (and does it matter?)
   observe({
     update_task_button(
       "radb_connection_button",
@@ -593,13 +600,23 @@ app_server <- function(input, output, session) {
     ## Attempt a connection to RADB (using environmental variables)
     tryCatch(
       {
+        # radb_con <<- dbConnect(
+        #   Postgres(),
+        #   dbname = Sys.getenv("PGDATABASE"),
+        #   host = Sys.getenv("PGHOST"),
+        #   port = Sys.getenv("PGPORT"),
+        #   user = Sys.getenv("PGUSER"),
+        #   password = Sys.getenv("PGPASSWORD")
+        # )
+
+        # TODO: Ensure not using local connection before deployment
         radb_con <<- dbConnect(
           Postgres(),
-          dbname = Sys.getenv("PGDATABASE"),
-          host = Sys.getenv("PGHOST"),
-          port = Sys.getenv("PGPORT"),
-          user = Sys.getenv("PGUSER"),
-          password = Sys.getenv("PGPASSWORD")
+          dbname = Sys.getenv("LOCALDB"),
+          host = "localhost",
+          port = 5432,
+          user = "postgres",
+          password = Sys.getenv("LOCALPASSWORD")
         )
       },
       error = function(e) {
@@ -623,6 +640,13 @@ app_server <- function(input, output, session) {
     )
     # belt and braces, check connection to radb is working
     if (!is.null(radb_con) && dbIsValid(radb_con)) {
+      session$userData$radb_con <- radb_con
+      session$userData$reactiveValues$is_radb_connected <- TRUE
+      update_tooltip(
+        id = "radb_connection_button_tooltip",
+        "Connected to RADB, using db vocabulary tables"
+      )
+
       showNotification(
         glue(
           "Successfully connected to RADB:\n{format(radb_con)}"
@@ -637,12 +661,18 @@ app_server <- function(input, output, session) {
       removeCssClass("radb_connection_button", "btn-warning")
       addCssClass("radb_connection_button", "btn-success")
     } else {
+      session$userData$radb_con <- NULL
+      session$userData$reactiveValues$is_radb_connected <- FALSE
+      update_tooltip(
+        id = "radb_connection_button_tooltip",
+        "Not connected to RADB, using local vocabulary tables. Click to attempt to reconnect."
+      )
+
       update_task_button(
         "radb_connection_button",
         state = "disconnected"
       )
       addCssClass("radb_connection_button", "btn-danger")
-      # TODO: make sure classes all removed
     }
   }) |>
     bindEvent(
@@ -692,8 +722,10 @@ app_server <- function(input, output, session) {
     bindEvent(session$request$HTTP_X_AUTH_REQUEST_EMAIL, ignoreNULL = FALSE)
 
   session$onSessionEnded(function() {
-    cat(glue("Ended {session$token}
-"))
+    cat(glue(
+      "Ended {session$token}
+"
+    ))
     if (!is.null(radb_con) && dbIsValid(radb_con)) {
       dbDisconnect(radb_con)
     }
