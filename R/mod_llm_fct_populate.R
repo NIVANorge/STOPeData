@@ -598,6 +598,12 @@ map_compartment_sub_strict <- function(compartment_sub) {
   if (grepl("sediment", sub_lower)) {
     return("Aquatic Sediment")
   }
+  if (grepl("sludge", sub_lower)) {
+    return("Sludge")
+  }
+  if (grepl("snow|ice", sub_lower)) {
+    return("Ice")
+  }
 
   # Atmospheric sub-compartments
   if (grepl("indoor", sub_lower)) {

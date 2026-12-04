@@ -537,6 +537,15 @@ mod_sites_server <- function(id) {
         ignoreNULL = FALSE
       )
 
+    # 3b. Vocabulary reactives (RADB if connected, else local) ----
+    # upstream: session$userData$reactiveValues$is_radb_connected
+    geographic_features_vocab <- reactive({
+      geographic_features_vocabulary_dynamic(session = session)
+    })
+    geographic_features_sub_vocab <- reactive({
+      geographic_features_sub_vocabulary_dynamic(session = session)
+    })
+
     # 4. Outputs ----
 
     ## output: sites_table ----
@@ -566,7 +575,8 @@ mod_sites_server <- function(id) {
         hot_col(
           "SITE_GEOGRAPHIC_FEATURE",
           type = "dropdown",
-          source = geographic_features_vocabulary(),
+          source = geographic_features_vocab() |>
+            pull(site_geographic_feature),
           strict = TRUE,
           renderer = mandatory_highlight_dropdown()
         ) |>
@@ -578,7 +588,8 @@ mod_sites_server <- function(id) {
         hot_col(
           "SITE_GEOGRAPHIC_FEATURE_SUB",
           type = "dropdown",
-          source = geographic_features_sub_vocabulary(),
+          source = geographic_features_sub_vocab() |>
+            pull(site_geographic_feature_sub),
           strict = TRUE,
           renderer = mandatory_highlight_dropdown()
         ) |>

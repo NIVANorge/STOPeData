@@ -33,6 +33,13 @@ compartment_sub,biota.*terrestrial,"Biota, Terrestrial",20
 compartment_sub,biota.*aquatic,"Biota, Aquatic",21
 compartment_sub,biota.*atmospheric,"Biota, Atmospheric",22
 compartment_sub,biota.*other,"Biota, Other",23
+compartment_sub,sediment,"Aquatic Sediment",24
+compartment_sub,pore.*water|interstitial,Porewater,25
+compartment_sub,sludge,Sludge,26
+compartment_sub,snow|ice,"Snow/Ice",27
+compartment_sub,not.*reported,"Not reported",28
+compartment_sub,not.*relevant,"Not relevant",29
+compartment_sub,^other$,Other,30
 geographic_feature,river|stream|canal,"River, stream, canal",1
 geographic_feature,lake|pond|pool|reservoir,"Lake, pond, pool, reservoir",2
 geographic_feature,ocean|sea|territorial,"Ocean, sea, territorial waters",3
@@ -49,7 +56,6 @@ geographic_feature,forest|wood,"Woodland, forest",13
 geographic_feature,shrub,Shrubland,14
 geographic_feature,grass,Grassland,15
 geographic_feature,bare.*land|lichen|moss,"Bare land and lichen/moss",16
-VARIABLE_NAME,pattern,output_value,priority
 protocol_category,sampling,Sampling Protocol,1
 protocol_category,sample collection,Sampling Protocol,2
 protocol_category,field collection,Sampling Protocol,3

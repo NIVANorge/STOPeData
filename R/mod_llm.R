@@ -902,7 +902,8 @@ mod_llm_server <- function(id) {
           create_extraction_prompt()
         },
         extraction_schema = create_extraction_schema(
-          include = input$schema_components
+          include = input$schema_components,
+          session = session
         ),
         max_tokens = input$max_tokens,
         params = llm_params_parsed()

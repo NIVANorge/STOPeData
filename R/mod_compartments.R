@@ -58,15 +58,13 @@ mod_compartments_ui <- function(id) {
             width = "100%"
           ),
 
-          selectInput(
+          pickerInput(
             inputId = ns("measured_category_select"),
             label = tooltip(
               list("Measured Category", bs_icon("info-circle-fill")),
-              "Type of exposure measurement (for biota): was sample measured inside, outside,
-              or on the surface of the organism. For non-biota compartments, use 'External'."
+              "Type of exposure measurement (for biota)."
             ),
-            choices = measured_categories_vocabulary(),
-            selected = "External",
+            choices = NULL,
             width = "100%"
           )
         ),
@@ -139,6 +137,9 @@ mod_compartments_server <- function(id) {
     # upstream: session$userData$reactiveValues$is_radb_connected
     compartment_vocab <- reactive({
       environ_compartments_vocabulary_dynamic(session = session)
+    })
+    measured_category_vocab <- reactive({
+      measured_categories_vocabulary_dynamic(session = session)
     })
     sub_compartment_vocab <- reactive({
       environ_compartments_sub_vocabulary_dynamic(session = session)
@@ -228,6 +229,21 @@ mod_compartments_server <- function(id) {
         choices = vocab |> pull(environmental_compartment),
         choicesOpt = list(subtext = vocab |> pull(definition)),
         selected = if (isTruthy(current)) current else "Aquatic"
+      )
+    })
+
+    ## observe: Populate measured category dropdown from vocabulary ----
+    # upstream: measured_category_vocab() (changes when RADB connection changes)
+    # downstream: input$measured_category_select choices
+    observe({
+      vocab <- measured_category_vocab()
+      current <- isolate(input$measured_category_select)
+      updatePickerInput(
+        session,
+        "measured_category_select",
+        choices = vocab |> pull(measured_category),
+        choicesOpt = list(subtext = vocab |> pull(definition)),
+        selected = if (isTruthy(current)) current else "External"
       )
     })
 

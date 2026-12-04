@@ -4,24 +4,31 @@
 
 #' Flatten the sub-compartment vocabulary into a compact hierarchical string
 #'
-#' [eDataDRF::environ_compartments_sub_vocabulary()] is a tibble of sub-compartment data and metadata
+#' [eDataDRF::environ_compartments_sub_vocabulary()] is a tibble with
+#' `environmental_compartment` and `environmental_compartment_sub` columns.
+#' Rendered as `Compartment {Sub | Sub}`, in vocabulary order. Compartments whose
+#' only sub-compartment shares their name (e.g. "Other") are rendered once.
 #'
 #' @importFrom dplyr pull
-#' @param vocab The vocabulary list. Defaults to the eDataDRF accessor.
+#' @param vocab The sub-compartment vocabulary tibble. Defaults to the local
+#'   eDataDRF accessor.
 #' @return A single character string.
 #' @noRd
 format_compartments_sub_vocab <- function(
-  vocab = environ_compartments_sub_vocabulary() |>
-    pull(environmental_compartment_sub)
+  vocab = environ_compartments_sub_vocabulary()
 ) {
+  compartments <- pull(vocab, environmental_compartment)
+  subs <- pull(vocab, environmental_compartment_sub)
+  groups <- split(subs, factor(compartments, levels = unique(compartments)))
+
   parts <- vapply(
-    names(vocab),
+    names(groups),
     function(nm) {
-      subs <- unname(vocab[[nm]])
-      if (length(subs) == 0) {
+      group_subs <- unique(groups[[nm]])
+      if (all(group_subs == nm)) {
         nm
       } else {
-        paste0(nm, " {", paste(subs, collapse = " | "), "}")
+        paste0(nm, " {", paste(group_subs, collapse = " | "), "}")
       }
     },
     character(1)
@@ -146,10 +153,19 @@ create_references_schema <- function() {
 }
 
 #' Create sites schema
+#' @param session Optional Shiny session; if given and connected to RADB, the
+#'   vocabularies in the prompt come from the database.
 #' @return An ellmer type array defining the sites extraction schema.
 #' @importFrom glue glue
 #' @noRd
-create_sites_schema <- function() {
+create_sites_schema <- function(session = NULL) {
+  geographic_features <- geographic_features_vocabulary_dynamic(session) |>
+    pull(site_geographic_feature)
+  geographic_features_sub <- geographic_features_sub_vocabulary_dynamic(
+    session
+  ) |>
+    pull(site_geographic_feature_sub)
+
   type_array(
     type_object(
       .description = "Information about a sampling site",
@@ -183,13 +199,13 @@ create_sites_schema <- function() {
       ),
       site_geographic_feature = type_string(
         description = as.character(glue(
-          "Geographic feature type from: {paste(geographic_features_vocabulary(), collapse = ', ')}"
+          "Geographic feature type from: {paste(geographic_features, collapse = ', ')}"
         )),
         required = TRUE
       ),
       site_geographic_feature_sub = type_string(
         description = as.character(glue(
-          "Geographic sub-feature type from: {paste(geographic_features_sub_vocabulary(), collapse = ', ')}. ",
+          "Geographic sub-feature type from: {paste(geographic_features_sub, collapse = ', ')}. ",
           "As these are currently mostly water-based use other most of the time."
         )),
         required = TRUE
@@ -231,10 +247,16 @@ create_parameters_schema <- function() {
 }
 
 #' Create compartments schema
+#' @param session Optional Shiny session; if given and connected to RADB, the
+#'   vocabularies in the prompt come from the database.
 #' @return An ellmer type array defining the compartments extraction schema.
 #' @importFrom glue glue
 #' @noRd
-create_compartments_schema <- function() {
+create_compartments_schema <- function(session = NULL) {
+  sub_vocab <- environ_compartments_sub_vocabulary_dynamic(session)
+  measured_categories <- measured_categories_vocabulary_dynamic(session) |>
+    pull(measured_category)
+
   type_array(
     type_object(
       .description = "An environmental compartment sampled",
@@ -244,13 +266,13 @@ create_compartments_schema <- function() {
       ),
       environ_compartment_sub = type_string(
         description = as.character(glue(
-          "Sub-compartment, nested under the main compartment: {format_compartments_sub_vocab()}"
+          "Sub-compartment, nested under the main compartment: {format_compartments_sub_vocab(sub_vocab)}"
         )),
         required = TRUE
       ),
       measured_category = type_string(
         description = as.character(glue(
-          "Measurement category: {paste(measured_categories_vocabulary(), collapse = ', ')}"
+          "Measurement category: {paste(measured_categories, collapse = ', ')}"
         )),
         required = TRUE
       )
@@ -419,10 +441,13 @@ schema_component_choices <- c(
 #' @param include Character vector of component names to include. Defaults to
 #'   all components. Valid values: "campaign", "references", "sites",
 #'   "parameters", "compartments", "biota", "methods", "samples", "comments".
+#' @param session Optional Shiny session, passed to the sites and compartments
+#'   schemas so their vocabularies can come from RADB when connected.
 #' @return An ellmer type object defining the extraction schema.
 #' @noRd
 create_extraction_schema <- function(
-  include = unname(schema_component_choices)
+  include = unname(schema_component_choices),
+  session = NULL
 ) {
   schema_fns <- list(
     campaign = create_campaign_schema,
@@ -440,7 +465,13 @@ create_extraction_schema <- function(
     .description = "Extract environmental exposure study data from this document"
   )
   for (nm in names(schema_fns)) {
-    if (nm %in% include) args[[nm]] <- schema_fns[[nm]]()
+    if (nm %in% include) {
+      args[[nm]] <- if (nm %in% c("sites", "compartments")) {
+        schema_fns[[nm]](session = session)
+      } else {
+        schema_fns[[nm]]()
+      }
+    }
   }
 
   do.call(type_object, args)
