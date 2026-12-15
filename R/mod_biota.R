@@ -182,7 +182,13 @@ mod_biota_server <- function(id) {
     # TODO: Can this be simplified? Then again, I guess we don't want to load the data multiple times.
     moduleState$species_options <- species_names_vocabulary()
 
-    ## InputValidator for table-level validation ----
+    ## Vocabulary tibble (local/RADB)
+    tissue_vocab <- reactive({
+      browser()
+      tissue_vocabulary_dynamic(session = session)
+    })
+
+    ## Reactive: InputValidator for table-level validation ----
     iv <- InputValidator$new()
 
     # Rule 1: Check if biota samples expected but no data available
@@ -678,7 +684,7 @@ mod_biota_server <- function(id) {
           hot_col(
             "SAMPLE_TISSUE",
             type = "dropdown",
-            source = tissue_types_vocabulary(),
+            source = tissue_vocab()$tissue_name,
             strict = TRUE,
             renderer = mandatory_highlight_dropdown()
           ) |>
